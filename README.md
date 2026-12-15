@@ -130,7 +130,7 @@ The core principle is **compute first, then explain**. The model never invents d
 - **Structured output:** family plans and photo triage use JSON schemas (`response_json_schema`), so the UI never parses free text.
 - **Safety rules in the system prompt:** use only the numbers provided, say that the data is a model estimate, give no medical diagnosis, tell users to seek care for serious symptoms, and always include a low-cost option.
 - **Vision guardrails:** the model classifies only what is visible, never estimates AQI from a photo, and never describes people or licence plates.
-- **Resilience:** if a model is out of quota or retired, the backend tries the next model in the list (`gemini-3.8-flash`, then `gemini-3.5-flash-lite`, then `gemini-2.5-flash`). If all fail, every feature falls back to rule-based output, so the app never breaks.
+- **Resilience:** if a model is out of quota, slow, or retired, the backend tries the next model in the list (`gemini-2.5-flash`, then `gemini-3.5-flash-lite`, then `gemini-3.8-flash`). If all fail, every feature falls back to rule-based output, so the app never breaks.
 
 ## Evaluation focus areas
 

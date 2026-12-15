@@ -28,9 +28,9 @@ def _voter_salt() -> str:
 @dataclass(frozen=True)
 class Settings:
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""), repr=False)
-    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.8-flash"))
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
     gemini_fallback_models: list[str] = field(
-        default_factory=lambda: _csv(os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-2.5-flash"))
+        default_factory=lambda: _csv(os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-3.8-flash"))
     )
     # Upstash Redis (Vercel's Marketplace integration sets the KV_* names; Upstash's own uses UPSTASH_*)
     redis_url: str = field(default_factory=lambda: os.getenv("KV_REST_API_URL") or os.getenv("UPSTASH_REDIS_REST_URL") or "")

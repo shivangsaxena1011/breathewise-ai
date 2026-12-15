@@ -182,3 +182,24 @@ def test_spent_budget_skips_remaining_models(fake, monkeypatch):
     models = fake({PRIMARY: "never asked"})
     assert run(gemini.generate_text("sys", "hi")) is None
     assert models.calls == []
+
+
+def test_hanging_primary_model_falls_back_to_next_model(monkeypatch):
+    import dataclasses
+
+    calls = []
+
+    class SlowPrimaryFastFallback:
+        async def generate_content(self, *, model, **_kwargs):
+            calls.append(model)
+            if model == PRIMARY:
+                await asyncio.sleep(5)
+            return FakeResponse("fallback worked")
+
+    client = type("C", (), {"aio": type("A", (), {"models": SlowPrimaryFastFallback()})()})()
+    monkeypatch.setattr(gemini, "_get_client", lambda: client)
+    monkeypatch.setattr(gemini, "_state", gemini._State())
+    monkeypatch.setattr(gemini, "settings", dataclasses.replace(gemini.settings, gemini_timeout_seconds=0.15))
+    assert run(gemini.generate_text("sys", "hi")) == "fallback worked"
+    assert calls == [PRIMARY, FALLBACK]
+    assert gemini.active_model() == FALLBACK

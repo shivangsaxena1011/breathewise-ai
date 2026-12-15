@@ -103,19 +103,23 @@ async def _generate(contents: Any, config: types.GenerateContentConfig) -> types
         return None
     loop = asyncio.get_running_loop()
     deadline = loop.time() + settings.gemini_timeout_seconds
-    for model in _models():
+    models = _models()
+    for i, model in enumerate(models):
         remaining = deadline - loop.time()
         if remaining <= 0:
             log.warning("Gemini time budget (%ss) used up; using the rule-based fallback", settings.gemini_timeout_seconds)
             return None
-        budget = asyncio.timeout(remaining)
+        # Cap each attempt when fallbacks remain so one hanging model cannot exhaust the whole budget.
+        models_left = len(models) - i
+        per_model = remaining if models_left == 1 else min(remaining / models_left, 8.0)
+        budget = asyncio.timeout(per_model)
         try:
             async with budget:
                 resp = await client.aio.models.generate_content(model=model, contents=contents, config=config)
         except Exception as exc:  # network, quota, safety block, or our own time budget
             if budget.expired():
-                log.warning("Gemini call on %s exceeded the %ss budget", model, settings.gemini_timeout_seconds)
-                return None
+                log.warning("Gemini call on %s exceeded %.1fs budget; trying next model", model, per_model)
+                continue
             log.warning("Gemini call failed on %s: %s", model, _describe(exc))
             # Only errors caused by the request itself stop the loop; quota, missing models, server and
             # gateway errors, and network failures (no status code) are worth trying on the next model.
